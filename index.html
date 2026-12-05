@@ -4,10 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Medicine Check</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 0; background: #f2f6f9; color: #1c2b36; line-height: 1.5; }
+    body { font-family: "Roboto Slab", serif; margin: 0; color: #1c2b36; line-height: 1.5; }
+    /* Light medicine pattern that stays in place while the page scrolls */
+    body { background-color: #f2f6f9; background-image: url("images/medicine-pattern.svg"); background-size: 240px 240px; background-attachment: fixed; }
     main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
     h1 { margin: 0; color: #0b5c7a; }
     h2 { font-size: 1.15rem; margin: 0 0 0.5rem; }
