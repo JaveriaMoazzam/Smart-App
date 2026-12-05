@@ -3,51 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>My Medicine Check</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
-    button, textarea { font: inherit; }
-    textarea { width: 100%; min-height: 6rem; }
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f2f6f9; color: #1c2b36; line-height: 1.5; }
+    main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    h1 { margin: 0; color: #0b5c7a; }
+    h2 { font-size: 1.15rem; margin: 0 0 0.5rem; }
+    h3 { font-size: 1rem; margin: 1rem 0 0.3rem; }
+    .card { background: #ffffff; border: 1px solid #cfdbe4; border-radius: 10px; padding: 1rem 1.25rem; margin-top: 1rem; }
+    .muted { color: #4f6373; }
     .error { color: #8a1f1f; }
-    .muted { color: #444; }
+    .patient-name { font-size: 1.3rem; font-weight: 600; margin: 0; }
+    #identity { margin: 0.25rem 0 0; }
+    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
+    li { margin: 0.35rem 0; }
+    .tag { display: inline-block; margin-left: 0.4rem; padding: 0 0.5rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #e6eaee; color: #3b4a56; }
+    .tag.active { background: #dcf1e2; color: #1b6331; }
+    .filter { display: block; margin-bottom: 0.4rem; }
+    button { font: inherit; padding: 0.5rem 1rem; border: none; border-radius: 6px; background: #0b5c7a; color: #ffffff; cursor: pointer; }
+    button:disabled { background: #7d97a6; cursor: wait; }
+    textarea { font: inherit; width: 100%; min-height: 5rem; box-sizing: border-box; }
+    a { color: #0b5c7a; }
     #qr { display: none; margin-top: 0.75rem; }
   </style>
 </head>
 <body>
   <main>
-    <h1>My summary</h1>
+    <h1>My Medicine Check</h1>
+    <p class="muted">Your medicines and allergies in one place, so you can check them before an appointment.</p>
+    <p id="loading" class="muted">Checking sign-in…</p>
 
-    <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
-      <ul>
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
+    <section id="signed-out" class="card" hidden>
+      <p>Sign in as the patient to see your medicines and allergies from your health record.</p>
+      <p><a href="./launch.html">Sign in</a> · <a href="./health.html">Health check</a></p>
     </section>
 
-    <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
+    <div id="record" hidden>
+      <section class="card">
+        <p id="patient-name" class="patient-name"></p>
+        <p id="identity" class="muted"></p>
+      </section>
 
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
+      <section class="card">
+        <h2>My medicines</h2>
+        <label class="filter"><input type="checkbox" id="active-only"> Show active medicines only</label>
+        <ul id="medications"></ul>
+      </section>
 
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
+      <section class="card">
+        <h2>My allergies</h2>
+        <ul id="allergies"></ul>
+      </section>
+
+      <section class="card">
+        <h2>More from my record</h2>
+        <h3>Health problems</h3>
+        <ul id="problems"></ul>
+        <h3>Vaccines</h3>
+        <ul id="immunizations"></ul>
+        <h3>Recent results</h3>
+        <ul id="results"></ul>
+      </section>
+
+      <section class="card">
+        <h2>Share with a clinic</h2>
+        <p class="muted">Creates a SMART Health Link and a QR code for this summary. Anyone who scans the code can read it, so only show it to people you want to see your record.</p>
         <p><button id="share" type="button">Create health link</button></p>
         <p id="share-status" class="muted"></p>
         <textarea id="share-link" hidden readonly></textarea>
@@ -55,7 +77,7 @@
       </section>
 
       <p><a href="./" id="sign-out">Sign out</a></p>
-    </section>
+    </div>
 
     <p id="error" class="error" hidden></p>
   </main>
@@ -68,6 +90,9 @@
       .then(loadSummary)
       .then(showSummary)
       .catch(function (error) {
+        // Not signed in (or sign-in failed): show the sign-in link instead.
+        document.getElementById("loading").hidden = true;
+        document.getElementById("signed-out").hidden = false;
         if (cameBackFromAuth) showError(error);
       });
 
@@ -78,9 +103,18 @@
     });
 
     document.getElementById("share").addEventListener("click", function () {
-      createHealthLink(summary).catch(function (error) {
-        document.getElementById("share-status").textContent = error.message || String(error);
-      });
+      var button = this;
+      button.disabled = true;
+      createHealthLink(summary)
+        .catch(function (error) {
+          document.getElementById("share-status").textContent = error.message || String(error);
+        })
+        .then(function () { button.disabled = false; });
+    });
+
+    // Redraw the medicine list when the "active only" box is ticked or unticked.
+    document.getElementById("active-only").addEventListener("change", function () {
+      showMedications(summary.medications);
     });
 
     // The sandbox does not implement Patient/$summary. These reads are the
@@ -93,7 +127,7 @@
         search(client, "AllergyIntolerance", id),
         search(client, "MedicationRequest", id),
         search(client, "Immunization", id),
-        search(client, "Observation", id)
+        search(client, "Observation", id, "&_sort=-date")
       ]).then(function (rows) {
         summary = {
           patient: rows[0],
@@ -107,8 +141,9 @@
       });
     }
 
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
+    // "extra" adds more search options. Results use it to ask for the newest first.
+    function search(client, type, patientId, extra) {
+      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20" + (extra || ""))
         .then(function (bundle) {
           return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
         })
@@ -116,34 +151,52 @@
     }
 
     function showSummary(data) {
+      document.getElementById("loading").hidden = true;
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
       var patient = data.patient;
+      document.getElementById("patient-name").textContent = formatName(patient);
       document.getElementById("identity").textContent = [
-        formatName(patient),
-        patient.gender || "gender not recorded",
-        patient.birthDate || "birth date not recorded",
-        formatAge(patient.birthDate)
+        patient.birthDate ? "Born " + formatDate(patient.birthDate) : "Birth date not recorded",
+        formatAge(patient.birthDate),
+        patient.gender || "gender not recorded"
       ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
+      showMedications(data.medications);
+      fillList("allergies", data.allergies, allergyLine, statusOf, "No allergies recorded");
+      fillList("problems", data.problems, function (item) { return codeText(item.code); }, statusOf);
+      fillList("immunizations", data.immunizations, immunizationLine);
       fillList("results", data.results, resultLine);
     }
 
-    function fillList(id, items, label) {
+    // Active medicines go first. With the box ticked, stopped ones are hidden.
+    function showMedications(medications) {
+      var onlyActive = document.getElementById("active-only").checked;
+      var list = medications.filter(function (item) { return !onlyActive || item.status === "active"; });
+      list.sort(function (a, b) { return (b.status === "active") - (a.status === "active"); });
+      fillList("medications", list, medicationLine, statusOf, onlyActive ? "No active medicines recorded" : "No medicines recorded");
+    }
+
+    // label() gives the text for each item. tag() (optional) gives a status
+    // such as "active" or "stopped", shown as a small label after the text.
+    function fillList(id, items, label, tag, emptyText) {
       var list = document.getElementById(id);
       list.textContent = "";
       if (!items.length) {
         var empty = document.createElement("li");
-        empty.textContent = "None recorded";
+        empty.textContent = emptyText || "None recorded";
         list.appendChild(empty);
         return;
       }
       items.forEach(function (item) {
         var li = document.createElement("li");
         li.textContent = label(item) || "Unnamed";
+        var status = tag ? tag(item) : "";
+        if (status) {
+          var span = document.createElement("span");
+          span.className = status === "active" ? "tag active" : "tag";
+          span.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+          li.appendChild(span);
+        }
         list.appendChild(li);
       });
     }
@@ -269,20 +322,79 @@
       return (coding && (coding.display || coding.code)) || "";
     }
 
+    // Medicines have a "status" (active, stopped). Problems and allergies
+    // keep theirs in "clinicalStatus" (active, resolved).
+    function statusOf(resource) {
+      if (resource.clinicalStatus) return codeText(resource.clinicalStatus);
+      return resource.status || "";
+    }
+
     function medicationName(resource) {
       return codeText(resource.medicationCodeableConcept)
         || (resource.medicationReference && resource.medicationReference.display)
         || "Medication";
     }
 
+    // Example: "Ibuprofen 200 MG Oral Tablet · prescribed November 17, 2018"
+    function medicationLine(resource) {
+      var parts = [medicationName(resource)];
+      var dose = resource.dosageInstruction && resource.dosageInstruction[0] && resource.dosageInstruction[0].text;
+      if (dose) parts.push(dose);
+      if (resource.authoredOn) parts.push("prescribed " + formatDate(resource.authoredOn));
+      return parts.join(" · ");
+    }
+
+    // Example: "Shellfish allergy · food · low risk"
+    function allergyLine(resource) {
+      var parts = [codeText(resource.code) || "Allergy"];
+      if (resource.category && resource.category[0]) parts.push(resource.category[0]);
+      if (resource.criticality === "high") parts.push("high risk");
+      if (resource.criticality === "low") parts.push("low risk");
+      var reaction = resource.reaction && resource.reaction[0] && resource.reaction[0].manifestation;
+      if (reaction && reaction[0]) parts.push("reaction: " + codeText(reaction[0]));
+      return parts.join(" · ");
+    }
+
+    function immunizationLine(resource) {
+      var name = codeText(resource.vaccineCode);
+      return resource.occurrenceDateTime ? name + " · " + formatDate(resource.occurrenceDateTime) : name;
+    }
+
+    // Example: "Blood Pressure: 123/84 mmHg · June 9, 2020"
     function resultLine(resource) {
       var name = codeText(resource.code) || "Result";
+      var value = resultValue(resource);
+      var date = resource.effectiveDateTime || resource.issued;
+      return name + (value ? ": " + value : "") + (date ? " · " + formatDate(date) : "");
+    }
+
+    function resultValue(resource) {
       var quantity = resource.valueQuantity;
       if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
+        return roundNumber(quantity.value) + (quantity.unit ? " " + quantity.unit : "");
       }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
+      if (resource.valueCodeableConcept) return codeText(resource.valueCodeableConcept);
+      if (resource.valueString) return resource.valueString;
+      // Blood pressure keeps its two numbers inside "component":
+      // systolic is LOINC 8480-6 and diastolic is LOINC 8462-4.
+      var systolic = componentValue(resource, "8480-6");
+      var diastolic = componentValue(resource, "8462-4");
+      if (systolic != null && diastolic != null) {
+        return Math.round(systolic) + "/" + Math.round(diastolic) + " mmHg";
+      }
+      return "";
+    }
+
+    function componentValue(resource, code) {
+      var match = (resource.component || []).filter(function (part) {
+        return ((part.code && part.code.coding) || []).some(function (coding) { return coding.code === code; });
+      })[0];
+      return match && match.valueQuantity ? match.valueQuantity.value : null;
+    }
+
+    // 27.433003122644 becomes 27.4
+    function roundNumber(value) {
+      return Math.round(value * 10) / 10;
     }
 
     function formatName(patient) {
@@ -303,7 +415,16 @@
       var today = new Date();
       var age = today.getFullYear() - year;
       if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
-      return age + " years";
+      return age + " years old";
+    }
+
+    // "1949-08-02" becomes "August 2, 1949". The date is built from its
+    // year, month and day so it does not move a day in other time zones.
+    function formatDate(value) {
+      if (!value) return "";
+      var parts = value.slice(0, 10).split("-");
+      var date = new Date(Number(parts[0]), Number(parts[1] || 1) - 1, Number(parts[2] || 1));
+      return date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
     }
 
     function base64url(value) {
