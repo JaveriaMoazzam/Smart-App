@@ -15,11 +15,13 @@ A patient-facing SMART on FHIR app that helps patients keep track of their medic
 | Settings to enter | None |
 
 1. Open the first URL above. The page says "Starting patient sign-in…" and moves to the sandbox.
-2. On the **Patient Login** page, choose **Mr. Adolfo Marquardt** from the list and select **Login**. Leave the password as it is. This is a demo user, not a real account.
+2. On the **Patient Login** page, choose **Mr. Adolfo Marquardt** and select **Login**. The list has two sample patients. Leave the password as it is. This is a demo user, not a real account.
 3. On the **Authorize App Launch** page, select **Approve**.
 4. The browser returns to the app. **Success:** the page titled **My Medicine Check** shows the patient's name with **My medicines** and **My allergies** below it.
 5. Try the main feature: tick **Show active medicines only**. The stopped medicines disappear and only the active one stays.
 6. Under **Share with a clinic**, select **Create health link**. Scan the QR code with a phone, or open the link in the box, to see what a clinic would see.
+
+To see a record with no allergies, sign out, sign in again and choose **Mr. Abdul Koepp**.
 
 If sign-in shows an error, close the tab and start again from step 1.
 
@@ -60,7 +62,7 @@ The app uses the [fhirclient.js](https://docs.smarthealthit.org/client-js/) libr
 
 | Setting | In this app |
 | --- | --- |
-| Launch type | **Patient standalone launch.** The user starts from `launch.html`, not from inside an EHR. The number `3` in `launchOptions` tells the sandbox to use this type. The patient context comes from the login, because the app asks for `launch/patient`. |
+| Launch type | **Patient standalone launch.** The user starts from `launch.html`, not from inside an EHR. The number `3` in `launchOptions` tells the sandbox to use this type. The two patient IDs after it limit the login list to two sample patients. The patient context comes from the login, because the app asks for `launch/patient`. |
 | FHIR server base URL (`iss`) | `https://launch.smarthealthit.org/v/r4/sim/{settings}/fhir`, built in the `sandboxIss` variable. The library reads `.well-known/smart-configuration` under this address to find the authorization and token URLs. |
 | Client ID | `my_web_app`. It tells the server which app is asking. It is public. It is not a client secret, which would be a private password for the app, and it is not an access token, which is the temporary key given after sign-in. This app has no client secret. |
 | Scopes | See the table below. |
