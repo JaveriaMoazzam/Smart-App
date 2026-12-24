@@ -81,6 +81,7 @@
         <p id="qr" aria-label="QR code for the SMART Health Link"></p>
       </section>
 
+      <p class="muted">This is a demo with made-up (synthetic) patients. It shows only what the sandbox record contains, so it may be incomplete. It does not check for medicine interactions and does not replace advice from your doctor, nurse or pharmacist.</p>
       <p><a href="./" id="sign-out">Sign out</a></p>
     </div>
 
@@ -150,9 +151,17 @@
     function search(client, type, patientId, extra) {
       return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20" + (extra || ""))
         .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+          var items = ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+          // A "next" link means the server has more records than the 20 we asked for.
+          items.more = ((bundle && bundle.link) || []).some(function (link) { return link.relation === "next"; });
+          return items;
         })
-        .catch(function () { return []; });
+        .catch(function () {
+          // Remember that the request failed, so the page does not say "none recorded".
+          var items = [];
+          items.failed = true;
+          return items;
+        });
     }
 
     function showSummary(data) {
@@ -167,7 +176,7 @@
         patient.gender || "gender not recorded"
       ].join(" · ");
       showMedications(data.medications);
-      fillList("allergies", data.allergies, allergyLine, statusOf, "No allergies recorded");
+      fillList("allergies", data.allergies, allergyLine, statusOf, "No allergy records were found. This does not mean you have no allergies.");
       fillList("problems", data.problems, function (item) { return codeText(item.code); }, statusOf);
       fillList("immunizations", data.immunizations, immunizationLine);
       fillList("results", data.results, resultLine);
@@ -177,8 +186,10 @@
     function showMedications(medications) {
       var onlyActive = document.getElementById("active-only").checked;
       var list = medications.filter(function (item) { return !onlyActive || item.status === "active"; });
+      list.failed = medications.failed;
+      list.more = medications.more;
       list.sort(function (a, b) { return (b.status === "active") - (a.status === "active"); });
-      fillList("medications", list, medicationLine, statusOf, onlyActive ? "No active medicines recorded" : "No medicines recorded");
+      fillList("medications", list, medicationLine, statusOf, onlyActive ? "No active medicines were found in this record." : "No medicine records were found. This does not mean you take no medicines.");
     }
 
     // label() gives the text for each item. tag() (optional) gives a status
@@ -188,7 +199,9 @@
       list.textContent = "";
       if (!items.length) {
         var empty = document.createElement("li");
-        empty.textContent = emptyText || "None recorded";
+        empty.textContent = items.failed
+          ? "This part of the record could not be loaded. Sign out and sign in again to retry."
+          : emptyText || "None recorded";
         list.appendChild(empty);
         return;
       }
@@ -204,6 +217,12 @@
         }
         list.appendChild(li);
       });
+      if (items.more) {
+        var note = document.createElement("li");
+        note.className = "muted";
+        note.textContent = "Only the first 20 records are loaded. There may be more.";
+        list.appendChild(note);
+      }
     }
 
     // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
@@ -269,10 +288,15 @@
       var patient = data.patient;
       var entries = [entry(patient)];
       var problems = data.problems.map(entry);
+      problems.failed = data.problems.failed;
       var allergies = data.allergies.map(entry);
+      allergies.failed = data.allergies.failed;
       var medications = data.medications.map(entry);
+      medications.failed = data.medications.failed;
       var immunizations = data.immunizations.map(entry);
+      immunizations.failed = data.immunizations.failed;
       var results = data.results.map(entry);
+      results.failed = data.results.failed;
       entries = entries.concat(problems, allergies, medications, immunizations, results);
 
       var composition = {
@@ -311,7 +335,7 @@
       if (entries.length) {
         section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
       } else {
-        section.emptyReason = { text: "No information available" };
+        section.emptyReason = { text: entries.failed ? "This section could not be loaded" : "No information available" };
       }
       return section;
     }
